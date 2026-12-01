@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>中心极限定理 · 课堂实验台</title>
+<style>
+  :root{--navy:#1F3864;--blue:#2563EB;--orange:#E8833A;--green:#0E9F8A;
+        --ink:#2B2F36;--gray:#505660;--line:#E2E7F0;--card:#F7F9FC;--ghost:#B9C6DA}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:"Microsoft YaHei","Source Han Sans SC","Noto Sans CJK SC",system-ui,sans-serif;
+       background:#fff;color:var(--ink);font-size:15px}
+  .app{display:flex;flex-direction:column;height:100vh;width:100vw}
+
+  /* ===== 顶部讲解带 ===== */
+  .band{flex:0 0 auto;display:flex;align-items:center;gap:18px;
+        padding:9px 16px;border-bottom:1px solid var(--line);background:#FBFCFE}
+  .band .step-t{font-size:16.5px;color:var(--navy);font-weight:700;white-space:nowrap}
+  .band .step-s{font-size:13px;color:var(--gray);line-height:1.4;flex:1;min-width:0;
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dots{display:flex;gap:7px;align-items:center}
+  .dot{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);
+       background:#fff;color:#8A9099;font-size:12.5px;cursor:pointer;line-height:23px;
+       text-align:center;font-weight:700;transition:.15s}
+  .dot:hover{border-color:var(--blue);color:var(--blue)}
+  .dot.on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+  /* ===== 主体 ===== */
+  .body{flex:1;display:flex;min-height:0}
+  .side{width:308px;flex:0 0 308px;border-right:1px solid var(--line);
+        padding:12px 13px 10px;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+  .lbl{font-size:13px;color:var(--gray);margin-bottom:6px}
+  .lbl b{color:var(--navy);font-size:13.5px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  button{font-family:inherit;font-size:14px;border:1px solid var(--line);background:#fff;
+    color:var(--ink);border-radius:9px;padding:9px 5px;cursor:pointer;transition:.12s;line-height:1.25}
+  button:hover{border-color:#BCD0F5;background:#F8FAFF}
+  button.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+  button.go{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700;
+    font-size:16px;padding:12px 6px}
+  button:disabled{opacity:.65;cursor:default}
+  .row{display:flex;gap:6px}.row button{flex:1}
+
+  /* D 仪表 */
+  .gauge{background:var(--card);border-radius:12px;padding:11px 13px}
+  .gauge .k{font-size:12.5px;color:var(--gray)}
+  .gauge .v{font-size:34px;color:var(--navy);font-weight:800;line-height:1.1;
+    font-variant-numeric:tabular-nums}
+  .gauge .ref{font-size:11.5px;color:#8A9099;margin-top:2px}
+  .gauge .verdict{font-size:12.5px;font-weight:700;margin-top:5px;color:var(--green)}
+  .gauge .verdict.mid{color:var(--orange)}
+  .gauge .verdict.bad{color:#C0392B}
+  .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .1s linear}
+  .mini{font-size:12px;color:var(--gray);line-height:1.6}
+
+  /* ===== 画面区 ===== */
+  .main{flex:1;display:flex;flex-direction:column;padding:11px 15px 10px;gap:9px;min-width:0}
+  .top3{display:grid;grid-template-columns:0.92fr 1.34fr 0.86fr;gap:10px;flex:0 0 42%}
+  .bot2{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-height:0}
+  .card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:9px 11px 6px;
+    display:flex;flex-direction:column;min-height:0}
+  .card h3{font-size:14.5px;color:var(--navy);font-weight:700;margin-bottom:2px}
+  .card h3 em{font-style:normal;font-size:11.5px;color:#8A9099;font-weight:400;margin-left:6px}
+  .card p{font-size:11.5px;color:var(--gray);margin-bottom:4px;line-height:1.35}
+  .card canvas{flex:1;width:100%;min-height:0;display:block}
+  .matrix{flex:1;display:none;border:1px solid var(--line);border-radius:13px;
+    padding:10px 12px;flex-direction:column;min-height:0}
+  .matrix canvas{flex:1;width:100%;min-height:0}
+  .leg{display:flex;gap:14px;font-size:12px;padding:3px 2px 0;flex:0 0 auto;flex-wrap:wrap}
+  .tag{display:inline-block;font-size:11.5px;color:#fff;background:var(--blue);
+    border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+  .ghostleg{font-size:11px;color:#8A9099;padding:2px 2px 0}
+  body.proj .band .step-s,body.proj .card p,body.proj .mini{display:none}
+  body.proj .card h3{font-size:16px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="band">
+    <div class="step-t" id="stepT">① 先看原料</div>
+    <div class="step-s" id="stepS">左边是总体的形状；注意它是固定的，不随 n 变。</div>
+    <div class="dots" id="dots">
+      <button class="dot on" data-step="0">1</button>
+      <button class="dot" data-step="1">2</button>
+      <button class="dot" data-step="2">3</button>
+      <button class="dot" data-step="3">4</button>
+      <button class="dot" data-step="4">5</button>
+    </div>
+    <button id="fs" style="font-size:12.5px;padding:6px 10px">⛶ 全屏</button>
+    <button id="proj" style="font-size:12.5px;padding:6px 10px">投影模式</button>
+  </div>
+
+  <div class="body">
+    <aside class="side">
+      <div>
+        <div class="lbl">① <b>原始分布</b></div>
+        <div class="grid2">
+          <button data-d="U" class="on">均匀 U(0,1)</button>
+          <button data-d="E">指数 Exp(1)</button>
+          <button data-d="C">卡方 χ²(3)</button>
+          <button data-d="P">泊松 Pois(2)</button>
+        </div>
+      </div>
+      <div>
+        <div class="lbl">② <b>样本量 n</b></div>
+        <div class="grid4">
+          <button data-n="5" class="on">5</button>
+          <button data-n="10">10</button>
+          <button data-n="30">30</button>
+          <button data-n="50">50</button>
+        </div>
+      </div>
+      <div>
+        <div class="lbl">③ <b>重复轮数 M</b></div>
+        <div class="grid4">
+          <button data-m="100">100</button>
+          <button data-m="1000" class="on">1000</button>
+          <button data-m="5000">5000</button>
+          <button data-m="20000">2万</button>
+        </div>
+      </div>
+      <div class="row">
+        <button class="go" id="runSlow">▶ 开始抽样</button>
+        <button id="runFast" style="flex:0 0 80px">直接算完</button>
+      </div>
+      <div class="row">
+        <button id="rerun">换种子重跑</button>
+        <button id="buildMatrix">4×4 矩阵</button>
+      </div>
+      <div class="row">
+        <button id="resetKs">清空曲线</button>
+        <button id="presetE">铺满四条</button>
+      </div>
+
+      <div class="gauge">
+        <div class="k">本次 M 轮抽样的 KS 距离 D</div>
+        <div class="v" id="Dval">—</div>
+        <div class="bar"><i id="bar"></i></div>
+        <div class="ref"><span id="prog">0 / 1000</span> 组 · 2 万轮参照 <span id="dclean">—</span></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+      <div class="mini" id="stat">Z 均值 — ，标准差 —</div>
+      <div class="mini" style="color:#8A9099">空格 抽样 · 1–4 换分布 · ←→ 换 n · M 矩阵 · F 全屏 · P 投影</div>
+    </aside>
+
+    <main class="main">
+      <div class="top3" id="viewTop">
+        <div class="card">
+          <h3>A. 原始分布<em>总体，固定不变</em></h3>
+          <p>灰柱=抽 2400 个样本的直方图；蓝线=理论密度；虚线=理论均值 μ</p>
+          <canvas id="cA"></canvas>
+        </div>
+        <div class="card">
+          <h3>B. 样本均值的分布<span class="tag" id="tagB">n=5</span><span style="float:right;font-size:11.5px;font-weight:400"><button id="mPdf" class="mbtn" style="padding:2px 8px;font-size:11.5px;border-radius:6px">密度</button><button id="mCdf" class="mbtn" style="padding:2px 8px;font-size:11.5px;border-radius:6px">CDF</button></span></h3>
+          <p>深蓝=当前 n；浅色虚线轮廓= n=5 与 n=50 作参照；橙线=N(0,1)</p>
+          <canvas id="cB"></canvas>
+          <div class="ghostleg" id="bleg">虚线 = n=5　点线 = n=50　实心柱 = 当前 n</div>
+        </div>
+        <div class="card">
+          <h3>C. 最近一组抽样<em>只抽了 n 个</em></h3>
+          <p>圆点=这 n 个样本；细线=x̄；虚线=μ</p>
+          <canvas id="cC"></canvas>
+        </div>
+      </div>
+
+      <div class="bot2" id="viewBot">
+        <div class="card">
+          <h3>D. 正态 Q-Q 图<span class="tag" id="tagD">均匀 · n=5</span></h3>
+          <p>贴对角虚线就越像正态；两端翘 = 尾部偏离</p>
+          <canvas id="cD"></canvas>
+        </div>
+        <div class="card">
+          <h3>E. KS 距离随 n 的变化</h3>
+          <p>每条曲线 2 万轮；灰虚线是 1000 轮自带的噪声底</p>
+          <canvas id="cE"></canvas>
+          <div class="leg"><span style="color:#1E3C72">● 均匀</span><span style="color:#2563EB">● 指数</span>
+            <span style="color:#0E9F8A">● 卡方</span><span style="color:#E8833A">● 泊松</span></div>
+        </div>
+      </div>
+
+      <div class="matrix" id="viewMatrix">
+        <h3 id="mtitle" style="font-size:13px;color:#1F3864;font-weight:700;margin-bottom:3px">4×4 Q-Q 矩阵 · 行是分布，列是 n</h3>
+        <canvas id="cM"></canvas>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ================= 随机数 ================= */
+var SEED = 20261130;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){var u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+
+/* ================= 四种分布 ================= */
+var DIST={
+  U:{name:"均匀 U(0,1)",short:"均匀",mu:0.5,sd:Math.sqrt(1/12),color:"#1E3C72",note:"对称、有界",
+     sample:function(r){return r()}},
+  E:{name:"指数 Exp(1)",short:"指数",mu:1,sd:1,color:"#2563EB",note:"强右偏、尾部重",
+     sample:function(r){return -Math.log(1-r())}},
+  C:{name:"卡方 χ²(3)",short:"卡方",mu:3,sd:Math.sqrt(6),color:"#0E9F8A",note:"右偏、连续",
+     sample:function(r){var a=gauss(r),b=gauss(r),c=gauss(r);return a*a+b*b+c*c}},
+  P:{name:"泊松 Pois(2)",short:"泊松",mu:2,sd:Math.sqrt(2),color:"#E8833A",note:"离散、只取整数",
+     sample:function(r){var k=0,p=1,lim=Math.exp(-2);do{k++;p*=r()}while(p>lim);return k-1}}
+};
+var KEYS=["U","E","C","P"], NS=[5,10,30,50];
+
+/* ================= 统计工具 ================= */
+function erf(x){var s=x<0?-1:1;x=Math.abs(x);var t=1/(1+0.3275911*x);
+  var y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);
+  return s*y}
+function Phi(x){return 0.5*(1+erf(x/Math.SQRT2))}
+function invPhi(p){
+  if(p<=0)return -9;if(p>=1)return 9;
+  var a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  var b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  var c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  var d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  var p1=0.02425;
+  if(p<p1){var q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  if(p>1-p1){var q2=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q2+c[1])*q2+c[2])*q2+c[3])*q2+c[4])*q2+c[5])/((((d[0]*q2+d[1])*q2+d[2])*q2+d[3])*q2+1)}
+  var q3=p-0.5,r=q3*q3;
+  return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q3/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+function phi(x){return Math.exp(-x*x/2)/Math.sqrt(2*Math.PI)}
+function ksOf(arr){
+  var s=Float64Array.from(arr).sort(),M=s.length,D=0,i,F,a,b;
+  for(i=0;i<M;i++){F=Phi(s[i]);a=Math.abs((i+1)/M-F);b=Math.abs(i/M-F);
+    if(a>D)D=a;if(b>D)D=b}
+  return D;
+}
+
+/* ================= 画布准备 ================= */
+function ctxOf(id){
+  var cv=document.getElementById(id),dpr=window.devicePixelRatio||1,r=cv.getBoundingClientRect();
+  cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));
+  var c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,r.width,r.height);
+  return{c:c,w:r.width,h:r.height};
+}
+
+/* ================= 状态 ================= */
+var S={mode:"pdf",dist:"U",n:5,M:1000,z:null,xs:null,xbar:0,zval:0,D:null,ksTable:{},busy:false};
+
+/* ================= 理论密度 / 概率质量 ================= */
+function theoPdf(key,x){
+  if(key==="U") return (x>=0&&x<=1)?1:0;
+  if(key==="E") return x>=0?Math.exp(-x):0;
+  if(key==="C"){ if(x<=0)return 0;
+    var k=1.5; return Math.pow(x,0.5)*Math.exp(-x/2)/(Math.pow(2,1.5)*0.886226925452758); }
+  return 0;
+}
+function theoPmfP(k){ // 泊松 λ=2
+  var f=1; for(var i=2;i<=k;i++) f*=i;
+  return Math.exp(-2)*Math.pow(2,k)/f;
+}
+
+/* ================= A 原始分布 ================= */
+function drawA(){
+  var o=ctxOf("cA"),c=o.c,w=o.w,h=o.h,D=DIST[S.dist];
+  var pl=10,pr=10,pt=20,pb=18,W=w-pl-pr,H=h-pt-pb;
+  var rng=mulberry32(SEED+31337),N=2400,vals=new Float64Array(N),i,mn=1e9,mx=-1e9;
+  for(i=0;i<N;i++){vals[i]=D.sample(rng);if(vals[i]<mn)mn=vals[i];if(vals[i]>mx)mx=vals[i]}
+
+  var bins,lo,hi;
+  if(S.dist==="P"){lo=-0.5;hi=6.5;bins=7}
+  else{
+    var sv=Float64Array.from(vals).sort();
+    var q01=sv[Math.floor(N*0.005)],q99=sv[Math.floor(N*0.99)];
+    lo=q01-(q99-q01)*0.04;hi=q99+(q99-q01)*0.06;
+    if(S.dist==="E"){lo=Math.min(0,q01)}
+    bins=30;
+  }
+  var cw=(hi-lo)/bins,cnt=new Array(bins).fill(0),b;
+  for(i=0;i<N;i++){
+    b=S.dist==="P"?Math.round(vals[i]):Math.min(bins-1,Math.max(0,Math.floor((vals[i]-lo)/cw)));
+    if(b>=0&&b<bins)cnt[b]++;
+  }
+  // 用密度统一标度：柱与理论线可叠加
+  var dens=[],dmax=0;
+  for(b=0;b<bins;b++){dens[b]=cnt[b]/(N*cw);if(dens[b]>dmax)dmax=dens[b]}
+  if(S.dist==="P"){ // 离散：用 pmf 的最大值做标度
+    var pm=[];for(b=0;b<7;b++)pm.push(theoPmfP(b));
+    dmax=Math.max(dmax,Math.max.apply(null,pm));}
+  if(dmax<=0)dmax=1;
+  var Y=function(d){return pt+H*(1-d/dmax)};
+
+  c.strokeStyle="#EDF1F7";c.lineWidth=1;c.beginPath();c.moveTo(pl,pt+H);c.lineTo(pl+W,pt+H);c.stroke();
+
+  // 柱：抽样的形状（灰）
+  for(b=0;b<bins;b++){
+    var ctr=S.dist==="P"?b:(lo+(b+0.5)*cw);
+    var xc=pl+W*(ctr-lo)/(hi-lo),bw=Math.max(2,W/bins-2);
+    c.fillStyle="rgba(150,164,182,.42)";
+    c.fillRect(xc-bw/2,Y(dens[b]),bw,pt+H-Y(dens[b]));
+  }
+
+  // 理论形状（蓝）
+  if(S.dist==="P"){
+    c.fillStyle="#2563EB";
+    for(b=0;b<7;b++){
+      var xc2=pl+W*(b-lo)/(hi-lo);
+      c.beginPath();c.arc(xc2,Y(theoPmfP(b)),2.6,0,7);c.fill();
+    }
+  }else{
+    c.strokeStyle="#2563EB";c.lineWidth=2;c.beginPath();
+    for(i=0;i<=160;i++){
+      var x=lo+(hi-lo)*i/160,y=Y(theoPdf(S.dist,x));
+      var px=pl+W*i/160;
+      if(i===0)c.moveTo(px,y);else c.lineTo(px,y);
+    }
+    c.stroke();
+  }
+
+  // 理论均值虚线
+  var xmu=pl+W*(D.mu-lo)/(hi-lo);
+  c.strokeStyle=D.color;c.lineWidth=1.6;c.setLineDash([4,3]);
+  c.beginPath();c.moveTo(xmu,pt);c.lineTo(xmu,pt+H);c.stroke();c.setLineDash([]);
+  c.fillStyle=D.color;c.globalAlpha=(S.n>20?0.55:0.9);c.font="11px system-ui";c.textAlign="center";
+  c.fillText("μ="+(D.mu%1?D.mu.toFixed(2):D.mu),xmu,pt+H-3);
+
+  // 刻度
+  c.fillStyle="#8A9099";c.font="10px system-ui";c.textAlign="center";
+  if(S.dist==="P"){
+    for(i=0;i<=6;i++)c.fillText(String(i),pl+W*(i-lo)/(hi-lo),pt+H+12);
+  }else{
+    for(i=0;i<=4;i++)c.fillText((lo+(hi-lo)*i/4).toFixed(1),pl+W*i/4,pt+H+12);
+  }
+  c.textAlign="right";c.fillStyle="#505660";c.font="10.5px system-ui";
+  c.fillText("2400 样本｜"+D.note+"｜σ="+D.sd.toFixed(2),w-8,12);
+}
+
+/* ================= B 均值分布（含幽灵轮廓） ================= */
+S.ghost={};
+function ghostSorted(key,n){
+  var k=key+"_"+n+"_srt";
+  if(S.ghost[k])return S.ghost[k];
+  var rng=mulberry32(SEED+9001+n+KEYS.indexOf(key)*13),D=DIST[key],M=1000;
+  var z=new Float64Array(M),m,j,sm;
+  for(m=0;m<M;m++){sm=0;for(j=0;j<n;j++)sm+=D.sample(rng);z[m]=Math.sqrt(n)*(sm/n-D.mu)/D.sd}
+  z.sort();
+  S.ghost[k]=z;return z;
+}
+function ghostDens(key,n){
+  var k=key+"_"+n+"_dens";
+  if(S.ghost[k])return S.ghost[k];
+  var rng=mulberry32(SEED+9001+n+KEYS.indexOf(key)*13),D=DIST[key],M=1000;
+  var z=new Float64Array(M),m,j,sm;
+  for(m=0;m<M;m++){sm=0;for(j=0;j<n;j++)sm+=D.sample(rng);z[m]=Math.sqrt(n)*(sm/n-D.mu)/D.sd}
+  var bins=46,lo=-4,hi=4,cw=(hi-lo)/bins,cnt=new Array(bins).fill(0),b;
+  for(m=0;m<M;m++){b=Math.min(bins-1,Math.max(0,Math.floor((z[m]-lo)/cw)));cnt[b]++}
+  var dens=cnt.map(function(c2){return c2/(M*cw)});
+  S.ghost[k]=dens;return dens;
+}
+function drawB(){
+  var o=ctxOf("cB"),c=o.c,w=o.w,h=o.h;
+  if(S.mode==="cdf"){drawBcdf(c,w,h);return}
+  var pl=18,pr=10,pt=16,pb=17,W=w-pl-pr,H=h-pt-pb;
+  var lo=-4,hi=4,bins=46,cw=(hi-lo)/bins,i,b;
+
+  c.strokeStyle="#EDF1F7";c.lineWidth=1;c.beginPath();c.moveTo(pl,pt+H);c.lineTo(pl+W,pt+H);c.stroke();
+  c.fillStyle="#8A9099";c.font="10px system-ui";c.textAlign="center";
+  for(i=-3;i<=3;i++)c.fillText(String(i),pl+W*(i-lo)/(hi-lo),pt+H+12);
+
+  // 统一纵轴
+  var g5=ghostDens(S.dist,5),g50=ghostDens(S.dist,50);
+  var dmax=Math.max(0.45,Math.max.apply(null,g5),Math.max.apply(null,g50));
+  var cur=null;
+  if(S.z){
+    var M=S.z.length,cnt=new Array(bins).fill(0);
+    for(i=0;i<M;i++){b=Math.min(bins-1,Math.max(0,Math.floor((S.z[i]-lo)/cw)));cnt[b]++}
+    cur=cnt.map(function(c2){return c2/(M*cw)});
+    dmax=Math.max(dmax,Math.max.apply(null,cur));
+  }
+  dmax*=1.12;
+  var X=function(k){return pl+W*(lo+(k+0.5)*cw-lo)/(hi-lo)};
+  var Y=function(d){return pt+H*(1-d/dmax)};
+
+  // 幽灵轮廓（n=5 / n=50 的阶梯）
+  function outline(dens,color,dash){
+    c.strokeStyle=color;c.lineWidth=1.5;c.setLineDash(dash);c.beginPath();
+    for(b=0;b<bins;b++){
+      var x1=pl+W*b/bins,x2=pl+W*(b+1)/bins;
+      if(b===0)c.moveTo(x1,Y(dens[b]));else c.lineTo(x1,Y(dens[b]));
+      c.lineTo(x2,Y(dens[b]));
+    }
+    c.stroke();c.setLineDash([]);
+  }
+  outline(g5,"#B9C6DA",[5,4]);
+  outline(g50,"#7E93AC",[2,3]);
+
+  // 当前 n 的柱（深蓝）
+  if(cur){
+    for(b=0;b<bins;b++){
+      var x=pl+W*b/bins,bw=W/bins+0.4,hh=H*cur[b]/dmax;
+      c.fillStyle="rgba(37,99,235,.55)";c.fillRect(x,pt+H-hh,bw,hh);
+    }
+  }
+
+  // N(0,1)
+  c.strokeStyle="#E8833A";c.lineWidth=2;c.beginPath();
+  for(i=0;i<=W;i+=2){var v=lo+(hi-lo)*i/W,y=Y(phi(v));
+    if(i===0)c.moveTo(pl,y);else c.lineTo(pl+i,y)}
+  c.stroke();
+  c.fillStyle="#E8833A";c.font="10.5px system-ui";c.textAlign="right";
+  c.fillText("N(0,1)",pl+W,pt+9);
+
+  if(!S.z){
+    c.fillStyle="#AAB2BD";c.font="13px system-ui";c.textAlign="center";
+    c.fillText("点「开始抽样」",w/2,h/2);
+  }
+}
+
+/* ================= B（CDF 视图） ================= */
+function stepLine(c,X,Y,arr,color,lw,dash){
+  var M=arr.length,i;
+  c.strokeStyle=color;c.lineWidth=lw;if(dash)c.setLineDash(dash);c.globalAlpha=.95;
+  c.beginPath();
+  c.moveTo(X(-4.2),Y(0));
+  for(i=0;i<M;i++){
+    c.lineTo(X(arr[i]),Y(i/M));
+    c.lineTo(X(arr[i]),Y((i+1)/M));
+  }
+  c.lineTo(X(4.2),Y(1));
+  c.stroke();c.setLineDash([]);c.globalAlpha=1;
+}
+function drawBcdf(c,w,h){
+  var pl=20,pr=12,pt=16,pb=18,W=w-pl-pr,H=h-pt-pb;
+  var lo=-4,hi=4;
+  var X=function(v){return pl+W*(v-lo)/(hi-lo)};
+  var Y=function(p){return pt+H*(1-p)};
+
+  // 网格与轴
+  c.strokeStyle="#EDF1F7";c.lineWidth=1;
+  [0.25,0.5,0.75].forEach(function(p){
+    c.beginPath();c.moveTo(pl,Y(p));c.lineTo(pl+W,Y(p));c.stroke();
+  });
+  c.beginPath();c.moveTo(pl,pt+H);c.lineTo(pl+W,pt+H);c.stroke();
+  c.fillStyle="#8A9099";c.font="10px system-ui";c.textAlign="center";
+  for(var v=-3;v<=3;v++)c.fillText(String(v),X(v),pt+H+12);
+  c.textAlign="right";
+  [[0,"0"],[0.5,"0.5"],[1,"1.0"]].forEach(function(o){c.fillText(o[1],pl-4,Y(o[0])+(o[0]===0?-2:3))});
+
+  // 参照 CDF（n=5 / n=50）
+  stepLine(c,X,Y,ghostSorted(S.dist,5),"#B9C6DA",1.4,[5,4]);
+  stepLine(c,X,Y,ghostSorted(S.dist,50),"#7E93AC",1.4,[2,3]);
+
+  // Φ(z)
+  c.strokeStyle="#E8833A";c.lineWidth=2.2;c.beginPath();
+  for(var i=0;i<=W;i+=2){
+    var z=lo+(hi-lo)*i/W,y=Y(Phi(z));
+    if(i===0)c.moveTo(pl,y);else c.lineTo(pl+i,y);
+  }
+  c.stroke();c.fillStyle="#E8833A";c.font="10.5px system-ui";c.textAlign="right";
+  c.fillText("Φ(z)",pl+W-2,pt+12);
+
+  if(!S.z){
+    c.fillStyle="#AAB2BD";c.font="13px system-ui";c.textAlign="center";
+    c.fillText("点「开始抽样」，看阶梯怎么贴住 Φ",w/2,h/2);
+    return;
+  }
+
+  // 当前样本的经验 CDF（阶梯）
+  var srt=Float64Array.from(S.z).sort();
+  stepLine(c,X,Y,srt,"#2563EB",2.2);
+
+  // 最大落差竖线
+  var M=srt.length,best=0,bi=0;
+  for(i=0;i<M;i++){
+    var F=Phi(srt[i]),g1=Math.abs((i+1)/M-F),g2=Math.abs(i/M-F);
+    if(g1>best){best=g1;bi=i}
+    if(g2>best){best=g2;bi=i}
+  }
+  var zx=srt[bi],pExp=(bi+1)/M,pThe=Phi(zx);
+  c.strokeStyle="#C0392B";c.lineWidth=2;c.setLineDash([4,3]);
+  c.beginPath();c.moveTo(X(zx),Y(pThe));c.lineTo(X(zx),Y(pExp));c.stroke();
+  c.setLineDash([]);
+  c.fillStyle="#C0392B";c.font="bold 11.5px system-ui";c.textAlign="left";
+  c.fillText("D="+best.toFixed(3),X(zx)+6,Math.min(Y(pThe),Y(pExp))-4);
+}
+
+/* ================= C 最近一组 ================= */
+function drawC(){
+  var o=ctxOf("cC"),c=o.c,w=o.w,h=o.h,D=DIST[S.dist];
+  var pl=10,pr=10,pt=16,pb=22,W=w-pl-pr,H=h-pt-pb;
+  c.strokeStyle="#EDF1F7";c.lineWidth=1;c.beginPath();c.moveTo(pl,pt+H);c.lineTo(pl+W,pt+H);c.stroke();
+  if(!S.xs){c.fillStyle="#AAB2BD";c.font="12.5px system-ui";c.textAlign="center";c.fillText("抽样后显示",w/2,h/2);return}
+  var xs=S.xs,xb=S.xbar;
+  var lo=Math.min(Math.min.apply(null,xs),D.mu),hi=Math.max(Math.max.apply(null,xs),D.mu);
+  var sp=Math.max(hi-lo,1e-6);lo-=sp*0.15;hi+=sp*0.15;
+  var X=function(v){return pl+W*(v-lo)/(hi-lo)};
+  c.strokeStyle=D.color;c.setLineDash([4,3]);c.lineWidth=1.4;
+  c.beginPath();c.moveTo(X(D.mu),pt);c.lineTo(X(D.mu),pt+H);c.stroke();c.setLineDash([]);
+  c.strokeStyle="#2563EB";c.lineWidth=2;
+  c.beginPath();c.moveTo(X(xb),pt+2);c.lineTo(X(xb),pt+H);c.stroke();
+  c.fillStyle="#2563EB";
+  var rows=xs.length>18?3:(xs.length>9?2:1);
+  xs.forEach(function(v,i){
+    var x=X(v),y=pt+H*0.40+(i%rows)*11;
+    c.fillStyle="rgba(37,99,235,.20)";c.fillRect(x-1,y-6,2,H*0.34);
+    c.fillStyle="#2563EB";c.beginPath();c.arc(x,y,3.1,0,7);c.fill();
+  });
+  c.font="10px system-ui";c.textAlign="left";c.fillStyle="#505660";c.fillText("μ "+D.mu,pl,pt+9);
+  c.textAlign="right";c.fillStyle="#2563EB";c.fillText("x̄ "+xb.toFixed(3),pl+W,pt+9);
+  c.textAlign="center";c.fillStyle="#1E3C72";c.font="11.5px system-ui";
+  c.fillText("Z = √n(x̄−μ)/σ = "+S.zval.toFixed(2),w/2,pt+H+15);
+}
+
+/* ================= D Q-Q ================= */
+function drawD(){
+  var o=ctxOf("cD"),c=o.c,w=o.w,h=o.h;
+  var pl=30,pr=10,pt=14,pb=16,W=w-pl-pr,H=h-pt-pb;
+  var lo=-3.6,hi=3.6;
+  var X=function(v){return pl+W*(v-lo)/(hi-lo)},Y=function(v){return pt+H*(1-(v-lo)/(hi-lo))};
+  var k,i;
+  c.fillStyle="#8A9099";c.font="9.5px system-ui";c.textAlign="center";
+  for(k=-3;k<=3;k++){c.strokeStyle="#F3F5FA";c.beginPath();c.moveTo(X(k),pt);c.lineTo(X(k),pt+H);c.stroke();
+    c.textAlign=(k===3)?"right":((k===-3)?"left":"center");
+    c.fillText(String(k),X(k),pt+H+12);
+    c.textAlign="right";c.fillText(String(k),pl-6,Y(k)+3)}
+  c.strokeStyle="#AAB2BD";c.setLineDash([5,4]);c.lineWidth=1.3;
+  c.beginPath();c.moveTo(X(lo),Y(lo));c.lineTo(X(hi),Y(hi));c.stroke();c.setLineDash([]);
+  if(!S.z){c.fillStyle="#AAB2BD";c.font="12.5px system-ui";c.textAlign="center";c.fillText("抽样后自动出图",w/2,h/2);return}
+  if(S.D!=null&&S.D>0.05){
+    c.fillStyle="#B0563A";c.font="11.5px system-ui";c.textAlign="right";
+    c.fillText("两端翘 = 尾部偏离",w-14,pt+13);
+  }
+  var M=S.z.length,s=Float64Array.from(S.z).sort();
+  c.fillStyle="#2563EB";
+  for(i=0;i<M;i++){
+    var p=(i+0.5)/M,t=invPhi(p);
+    if(t<-3.6||t>3.6)continue;
+    c.beginPath();c.arc(X(t),Y(s[i]),2.1,0,7);c.fill();
+  }
+
+}
+
+/* ================= E KS 曲线 ================= */
+function drawE(){
+  var o=ctxOf("cE"),c=o.c,w=o.w,h=o.h;
+  var pl=40,pr=12,pt=16,pb=28,W=w-pl-pr,H=h-pt-pb,i,k;
+  var mx=0.02;
+  KEYS.forEach(function(k2){var tb2=S.ksTable[k2];if(!tb2)return;
+    NS.forEach(function(n2){if(tb2[n2]!=null&&tb2[n2]>mx)mx=tb2[n2]})});
+  var CAND=[0.02,0.03,0.04,0.05,0.06,0.08,0.10,0.12],ymax=0.12;
+  for(var ci=0;ci<CAND.length;ci++){if(CAND[ci]>=mx*1.28){ymax=CAND[ci];break}}
+  var X=function(i2){return pl+W*i2/(NS.length-1)},Y=function(v){return pt+H*(1-v/ymax)};
+  c.strokeStyle="#EDF1F7";c.beginPath();c.moveTo(pl,pt+H);c.lineTo(pl+W,pt+H);c.stroke();
+  c.fillStyle="#8A9099";c.font="9.5px system-ui";c.textAlign="center";
+  NS.forEach(function(n2,i2){
+    c.textAlign=(i2===0)?"left":((i2===NS.length-1)?"right":"center");
+    c.fillText("n="+n2,X(i2),pt+H+12);
+  });
+  c.textAlign="right";
+  var TK=(ymax<=0.045)?[0,0.01,0.02,0.03,0.04]:[0,0.02,0.04,0.06,0.08,0.10,0.12];TK.forEach(function(v){if(v<=ymax+1e-9)c.fillText(v.toFixed(v<0.01?3:2),pl-5,Y(v)+3)});
+  KEYS.forEach(function(key){
+    var tb=S.ksTable[key];if(!tb)return;
+    var pts=[];
+    NS.forEach(function(n2,i2){if(tb[n2]!=null)pts.push([X(i2),Y(tb[n2])])});
+    if(!pts.length)return;
+    c.strokeStyle=DIST[key].color;c.lineWidth=2;c.beginPath();
+    pts.forEach(function(p,j){if(j===0)c.moveTo(p[0],p[1]);else c.lineTo(p[0],p[1])});
+    c.stroke();
+    c.fillStyle=DIST[key].color;
+    pts.forEach(function(p){c.beginPath();c.arc(p[0],p[1],3.2,0,7);c.fill()});
+  });
+  // 1000 轮的噪声底
+  c.strokeStyle="#D5DAE3";c.setLineDash([3,3]);c.lineWidth=1.1;
+  c.beginPath();c.moveTo(pl,Y(0.026));c.lineTo(pl+W,Y(0.026));c.stroke();c.setLineDash([]);
+  c.fillStyle="#B6BDC8";c.font="9px system-ui";c.textAlign="left";
+  if(0.026<ymax)c.fillText("M=1000 噪声底 0.027",pl+2,Y(0.026)-4);
+}
+
+function drawAll(){drawA();drawB();drawC();drawD();drawE()}
+
+/* ================= 抽样 ================= */
+var ksToken=0;
+function computeKsAll(key,cb){
+  var MKS=20000,idx=0,my=++ksToken;
+  if(!S.ksTable[key])S.ksTable[key]={};
+  function next(){
+    if(my!==ksToken)return;
+    if(idx>=NS.length){drawE();if(cb)cb(my===ksToken);return}
+    var n=NS[idx];
+    var rng=mulberry32(SEED*31+n+KEYS.indexOf(key)*977);
+    var z=new Float64Array(MKS),m,j,s,sm;
+    for(m=0;m<MKS;m++){
+      sm=0;for(j=0;j<n;j++)sm+=DIST[key].sample(rng);
+      z[m]=Math.sqrt(n)*(sm/n-DIST[key].mu)/DIST[key].sd;
+    }
+    S.ksTable[key][n]=ksOf(z);
+    if(key===S.dist&&n===S.n){
+      var el=document.getElementById("dclean");
+      if(el)el.textContent="2 万轮同位置 "+S.ksTable[key][n].toFixed(3);
+    }
+    idx++;drawE();setTimeout(next,0);
+  }
+  setTimeout(next,0);
+}
+
+function finish(){
+  S.D=ksOf(S.z);
+  if(!S.ksTable[S.dist])S.ksTable[S.dist]={};
+  S.ksTable[S.dist][S.n]=S.D;
+  var M=S.z.length,sum=0,i,mean,sd,ss=0;
+  for(i=0;i<M;i++)sum+=S.z[i];
+  mean=sum/M;
+  for(i=0;i<M;i++)ss+=(S.z[i]-mean)*(S.z[i]-mean);
+  sd=Math.sqrt(ss/M);
+  document.getElementById("Dval").textContent=S.D.toFixed(3);
+  verdict(S.D);
+  document.getElementById("stat").textContent="Z 均值 "+mean.toFixed(3)+" ，标准差 "+sd.toFixed(3)+"（理论 0 与 1）";
+  drawD();drawE();
+  computeKsAll(S.dist);
+}
+
+function run(animate){
+  if(S.busy)return;S.busy=true;
+  var btn=document.getElementById(animate?"runSlow":"runFast");
+  S._btn=btn;S._btnTxt=btn.textContent;btn.textContent="运行中…";btn.disabled=true;
+  var key=S.dist,n=S.n,M=S.M,D=DIST[key];
+  var rng=mulberry32(SEED),i,sm=0;
+  S.z=new Float64Array(M);
+  S.xs=[];
+  for(i=0;i<n;i++){var v=D.sample(rng);S.xs.push(v);sm+=v}
+  S.xbar=sm/n;S.zval=Math.sqrt(n)*(S.xbar-D.mu)/D.sd;S.z[0]=S.zval;
+  var done=1,batch=animate?Math.max(1,Math.ceil(M/40)):M;
+  function step(){
+    var end=Math.min(M,done+batch),m,j,s;
+    for(m=done;m<end;m++){
+      s=0;for(j=0;j<n;j++)s+=D.sample(rng);
+      S.z[m]=Math.sqrt(n)*(s/n-D.mu)/D.sd;
+    }
+    done=end;
+    document.getElementById("prog").textContent=done+" / "+M;
+    document.getElementById("bar").style.width=(100*done/M)+"%";
+    drawB();drawC();
+    if(done<M){setTimeout(step,animate?42:0)}
+    else{finish();S.busy=false;
+         if(S._btn){S._btn.textContent=S._btnTxt;S._btn.disabled=false;S._btn=null}}
+  }
+  requestAnimationFrame(step);
+}
+
+/* ================= 4×4 矩阵 ================= */
+var matrixToken=0,matrixRunning=false;
+function drawMatrixCell(r,col,key,n,zArr,Dval){
+  var cv=document.getElementById("cM"),dpr=window.devicePixelRatio||1;
+  var W=cv.width/dpr,H=cv.height/dpr,c=cv.getContext("2d");
+  var mLeft=78,padTop=18,padBot=4,gx=8,gy=8;
+  var cw=(W-mLeft-10-gx*3)/4,ch=(H-padTop-padBot-gy*3)/4;
+  var x=mLeft+col*(cw+gx),y=padTop+r*(ch+gy);
+  c.strokeStyle="#E7EBF2";c.lineWidth=1;c.strokeRect(x,y,cw,ch);
+  var lo=-3.6,hi=3.6;
+  var X=function(v){return x+3+(cw-6)*(v-lo)/(hi-lo)},Y=function(v){return y+ch-3-(ch-6)*(v-lo)/(hi-lo)};
+  c.strokeStyle="#C9CFDA";c.setLineDash([3,3]);c.lineWidth=1;
+  c.beginPath();c.moveTo(X(lo),Y(lo));c.lineTo(X(hi),Y(hi));c.stroke();c.setLineDash([]);
+  var s=Float64Array.from(zArr).sort(),M=s.length,i;
+  c.fillStyle="#2563EB";
+  for(i=0;i<M;i++){
+    var p=(i+0.5)/M,t=invPhi(p);
+    if(t<-3.6||t>3.6)continue;
+    c.beginPath();c.arc(X(t),Y(s[i]),1.9,0,7);c.fill();
+  }
+  if(r===0){c.fillStyle="#1E3C72";c.font="bold 12px system-ui";c.textAlign="center";c.fillText("n = "+n,x+cw/2,y-5)}
+  c.fillStyle="rgba(255,255,255,.88)";c.fillRect(x+3,y+3,54,15);
+  c.fillStyle="#7A8494";c.font="10.5px system-ui";c.textAlign="left";
+  c.fillText("D="+(Dval!=null?Dval.toFixed(3):"—"),x+6,y+14);
+  if(col===0){
+    c.save();c.translate(x-10,y+ch/2);c.rotate(-Math.PI/2);
+    c.fillStyle=DIST[key].color;c.font="bold 11px system-ui";c.textAlign="center";
+    c.fillText(DIST[key].name,0,0);c.restore();
+  }
+
+}
+
+function buildMatrix(){
+  if(S.busy)return;
+  S.busy=true;matrixRunning=true;matrixToken++;
+  var token=matrixToken;
+  document.getElementById("viewTop").style.display="none";
+  document.getElementById("viewBot").style.display="none";
+  var vm=document.getElementById("viewMatrix");
+  vm.style.display="flex";
+  vm.querySelector("#mtitle").textContent="4×4 Q-Q 矩阵 · 行是分布，列是 n · 每格 M=1000";
+  var cv=document.getElementById("cM"),dpr=window.devicePixelRatio||1;
+  var r0=cv.getBoundingClientRect();
+  cv.width=Math.round(r0.width*dpr);cv.height=Math.round(r0.height*dpr);
+  var c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,r0.width,r0.height);
+
+  var M=1000,rng=mulberry32(SEED+7),rr=0,cc=0;
+  function next(){
+    if(token!==matrixToken){S.busy=false;return}
+    if(rr>=4){
+      matrixRunning=true;
+      document.getElementById("mtitle").textContent="矩阵完成 · 点任意位置或按任意键返回主视图";
+      fillKsAll();
+      S.busy=false;
+      return;
+    }
+    var key=KEYS[rr],n=NS[cc],k,m,j,s,sm;
+    var z=new Float64Array(M);
+    for(m=0;m<M;m++){
+      sm=0;for(j=0;j<n;j++)sm+=DIST[key].sample(rng);
+      z[m]=Math.sqrt(n)*(sm/n-DIST[key].mu)/DIST[key].sd;
+    }
+    var D=ksOf(z);
+    drawMatrixCell(rr,cc,key,n,z,D);
+    cc++;
+    if(cc>=4){cc=0;rr++}
+    setTimeout(next,70);
+  }
+  next();
+}
+
+function fillKsAll(){
+  var i=0;
+  (function chain(){
+    if(i>=KEYS.length)return;
+    computeKsAll(KEYS[i++],function(alive){if(alive)chain()});
+  })();
+}
+
+function backToMain(){
+  if(!matrixRunning)return;
+  matrixRunning=false;matrixToken++;S.busy=false;
+  document.getElementById("viewMatrix").style.display="none";
+  document.getElementById("viewTop").style.display="grid";
+  document.getElementById("viewBot").style.display="grid";
+  drawAll();
+}
+
+/* ================= 事件 ================= */
+function resetRun(){
+  S.z=null;S.xs=null;S.D=null;
+  document.getElementById("Dval").textContent="—";
+  if(typeof verdict==="function")verdict(null);
+  var dc=document.getElementById("dclean");if(dc)dc.textContent="2 万轮同位置 —";
+  document.getElementById("stat").textContent="Z 均值 — ，标准差 —";
+  document.getElementById("prog").textContent="0 / "+S.M;
+  document.getElementById("bar").style.width="0%";
+}
+function labels(){
+  document.getElementById("tagB").textContent="n="+S.n;
+  document.getElementById("tagD").textContent=DIST[S.dist].short+" · n="+S.n;
+  document.querySelectorAll("[data-d]").forEach(function(b){b.classList.toggle("on",b.dataset.d===S.dist)});
+  document.querySelectorAll("[data-n]").forEach(function(b){b.classList.toggle("on",+b.dataset.n===S.n)});
+  document.querySelectorAll("[data-m]").forEach(function(b){b.classList.toggle("on",+b.dataset.m===S.M)});
+}
+document.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){
+  if(S.busy)return;S.dist=b.dataset.d;resetRun();setBand(0);labels();setMode('pdf');drawAll();
+}});
+document.querySelectorAll("[data-n]").forEach(function(b){b.onclick=function(){
+  if(S.busy)return;S.n=+b.dataset.n;resetRun();labels();drawAll();
+}});
+document.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){
+  if(S.busy)return;S.M=+b.dataset.m;resetRun();labels();drawAll();
+}});
+document.getElementById("runSlow").onclick=function(){run(true)};
+document.getElementById("runFast").onclick=function(){run(false)};
+document.getElementById("rerun").onclick=function(){
+  if(S.busy)return;SEED++;resetRun();run(true);
+};
+document.getElementById("buildMatrix").onclick=buildMatrix;
+document.getElementById("resetKs").onclick=function(){if(S.busy)return;S.ksTable={};drawE();};
+document.getElementById("presetE").onclick=function(){
+  if(S.busy)return;
+  var i=0;
+  (function chain(){
+    if(i>=KEYS.length)return;
+    computeKsAll(KEYS[i++],function(alive){if(alive)chain()});
+  })();
+};
+document.getElementById("fs").onclick=function(){
+  if(document.fullscreenElement)document.exitFullscreen();
+  else document.documentElement.requestFullscreen();
+};
+document.getElementById("viewMatrix").addEventListener("click",backToMain);
+window.addEventListener("keydown",function(e){if(matrixRunning)backToMain()});
+window.addEventListener("resize",function(){if(!matrixRunning)drawAll()});
+/* ================= 课堂增强：步骤 / 快捷键 / 投影模式 ================= */
+var STEPS=[
+  {d:"U",n:5,m:1000,t:"① 先看原料",s:"左边是总体的形状：它是固定的，不随 n 变。"},
+  {d:"U",n:5,m:1000,t:"② 抽一次",s:"从总体抽 n 个数、算出一个均值，再标准化成 Z（第三块）。"},
+  {d:"U",n:50,m:1000,t:"③ 抽一千次",s:"重复一千次，就得到 Z 自己的分布 —— 中间这张直方图。"},
+  {d:"E",n:50,m:1000,t:"④ 换个分布与 n",s:"同样是平均，指数分布 n=50 也已经贴住钟形；对照虚线看宽窄。"},
+  {matrix:true,t:"⑤ 收口：4×4 矩阵",s:"四种分布 × 四个 n，一屏看完谁最远、谁最快。"}
+];
+function setBand(i){
+  var st=STEPS[i]||STEPS[0];
+  document.getElementById("stepT").textContent=st.t;
+  document.getElementById("stepS").textContent=st.s;
+  document.querySelectorAll(".dot").forEach(function(b){
+    b.classList.toggle("on",+b.dataset.step===i)});
+}
+function verdict(D){
+  var el=document.getElementById("verdict");
+  if(D==null){el.textContent="";el.className="verdict";return}
+  if(D<0.032){el.textContent="已经贴住分辨极限";el.className="verdict"}
+  else if(D<0.06){el.textContent="接近了，但仍看得出偏差";el.className="verdict mid"}
+  else{el.textContent="偏离明显：小样本还差得远";el.className="verdict bad"}
+}
+function markStep(i){
+  document.querySelectorAll(".step").forEach(function(b){
+    b.classList.toggle("cur",+b.dataset.step===i)});
+}
+document.querySelectorAll(".dot").forEach(function(b){
+  b.onclick=function(){
+    if(S.busy)return;
+    var i=+b.dataset.step,st=STEPS[i];
+    setBand(i);
+    if(st.matrix){buildMatrix();return}
+    S.dist=st.d;S.n=st.n;S.M=st.m;
+    resetRun();labels();drawAll();verdict(null);
+    setTimeout(function(){run(true)},60);
+  };
+});
+function setMode(m){
+  S.mode=m;drawB();
+  var lg=document.getElementById("bleg");
+  if(lg)lg.textContent=(m==="cdf")
+    ? "虚线 = n=5　点线 = n=50　蓝阶梯 = 当前 n　橙线 = Φ(z)　红竖线 = D"
+    : "虚线 = n=5　点线 = n=50　实心柱 = 当前 n";
+  document.getElementById("mPdf").style.background=(m==="pdf")?"#1F3864":"#fff";
+  document.getElementById("mPdf").style.color=(m==="pdf")?"#fff":"#2B2F36";
+  document.getElementById("mCdf").style.background=(m==="cdf")?"#1F3864":"#fff";
+  document.getElementById("mCdf").style.color=(m==="cdf")?"#fff":"#2B2F36";
+}
+document.getElementById("mPdf").onclick=function(){setMode("pdf")};
+document.getElementById("mCdf").onclick=function(){setMode("cdf")};
+document.getElementById("proj").onclick=function(){
+  document.body.classList.toggle("proj");
+  setTimeout(function(){drawAll()},120);
+};
+window.addEventListener("keydown",function(e){
+  if(matrixRunning){backToMain();return}
+  var k=e.key;
+  if(k===" "){e.preventDefault();if(!S.busy)run(true);return}
+  if(k==="f"||k==="F"){document.getElementById("fs").click();return}
+  if(k==="m"||k==="M"){if(!S.busy)buildMatrix();return}
+  if(k==="r"||k==="R"){document.getElementById("rerun").click();return}
+  if(k==="p"||k==="P"){document.getElementById("proj").click();return}
+  if(k==="d"||k==="D"){setMode(S.mode==="pdf"?"cdf":"pdf");return}
+  if(k>="1"&&k<="4"){var d=KEYS[+k-1];
+    if(!S.busy){S.dist=d;resetRun();labels();drawAll()}return}
+  if(k==="ArrowRight"||k==="ArrowLeft"){
+    var idx=NS.indexOf(S.n);
+    idx=(k==="ArrowRight")?Math.min(NS.length-1,idx+1):Math.max(0,idx-1);
+    if(!S.busy){S.n=NS[idx];resetRun();labels();drawAll()}
+  }
+},true);
+labels();drawAll();
+/* #demo=0..4：按演示顺序第 N 步自动就位（0=均匀n5 1=均匀n50 2=指数n5 3=指数n50 4=矩阵） */
+var dm = location.hash.match(/demo=(\d)/);
+if (dm) {
+  var di = +dm[1];
+  setTimeout(function(){
+    var st = STEPS[di];
+    if (!st) return;
+    if (st.matrix) { buildMatrix(); return; }
+    S.dist = st.d; S.n = st.n; S.M = st.m;
+    setBand(di); resetRun(); labels(); drawAll(); verdict(null);
+    setTimeout(function(){ if(!S.busy) run(false) }, 150);
+  }, 350);
+}
+if(/cdf/.test(location.hash)){
+  setTimeout(function(){ setMode("cdf") }, 700);
+}
+if(/[?&]auto=1/.test(location.search)||/auto/.test(location.hash)){
+  setTimeout(function(){ if(!S.busy){ document.getElementById("presetE").click() } }, 300);
+  setTimeout(function(){ if(!S.busy) run(false) }, 900);
+}
+</script>
+</body>
+</html>
